@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Scanner Alimenti Live</title>
+  <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+  <style>
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: #111827;
+      color: #f9fafb;
+      margin: 0;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+    .card {
+      background: #1f2937;
+      width: 100%;
+      max-width: 420px;
+      border-radius: 16px;
+      padding: 18px;
+      box-sizing: border-box;
+    }
+    h1 { font-size: 20px; margin: 0 0 14px; text-align: center; }
+    #reader {
+      width: 100%;
+      border-radius: 12px;
+      overflow: hidden;
+      background: #000;
+      margin-bottom: 14px;
+    }
+    .btn {
+      width: 100%;
+      padding: 14px;
+      font-size: 16px;
+      font-weight: 600;
+      border: none;
+      border-radius: 10px;
+      cursor: pointer;
+      margin-bottom: 10px;
+    }
+    .btn-start { background: #16a34a; color: white; }
+    .btn-stop { background: #dc2626; color: white; display: none; }
+    .btn-manual { background: #2563eb; color: white; }
+    input[type="text"] {
+      width: 100%;
+      padding: 12px;
+      font-size: 16px;
+      border-radius: 10px;
+      border: 1px solid #374151;
+      background: #111827;
+      color: white;
+      box-sizing: border-box;
+      margin-bottom: 10px;
+    }
+    #stato {
+      margin-top: 10px;
+      padding: 12px;
+      border-radius: 10px;
+      font-size: 14px;
+      display: none;
+      line-height: 1.4;
+    }
+    .ok { background: #065f46; color: #d1fae5; }
+    .err { background: #991b1b; color: #fee2e2; }
+    .info { background: #1e40af; color: #dbeafe; }
+    .manual-box {
+      margin-top: 16px;
+      padding-top: 14px;
+      border-top: 1px solid #374151;
+    }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>Scanner Alimenti Live</h1>
+    <div id="reader"></div>
+
+    <button id="btnStart" class="btn btn-start" onclick="avviaCamera()">Avvia Fotocamera</button>
+    <button id="btnStop" class="btn btn-stop" onclick="fermaCamera()">Ferma Fotocamera</button>
+
+    <div id="stato"></div>
+
+    <div class="manual-box">
+      <input type="text" id="codiceManuale" inputmode="numeric" placeholder="Oppure scrivi il codice a barre..." />
+      <button class="btn btn-manual" onclick="inviaManuale()">Invia Codice</button>
+    </div>
+  </div>
+
+  <script>
+    const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxxBlv3An34V1Iz3mQc9ffiYEWoK6jo4G8r7VzsyPJjx8WNN4FAAkPZNKTNf0yf4fVwVA/exec";
+    let scanner = null;
+    let invioInCorso = false;
+
+    function mostraStato(testo, tipo) {
+      const box = document.getElementById("stato");
+      box.textContent = testo;
+      box.className = tipo;
+      box.style.display = "block";
+    }
+
+    function avviaCamera() {
+      if (!scanner) {
+        scanner = new Html5Qrcode("reader");
+      }
+      document.getElementById("btnStart").style.display = "none";
+      document.getElementById("btnStop").style.display = "block";
+      mostraStato("Inquadra il codice a barre...", "info");
+
+      scanner.start(
+        { facingMode: "environment" },
+        { fps: 12, qrbox: { width: 260, height: 140 } },
+        (decodedText) => {
+          if (invioInCorso) return;
+          if (navigator.vibrate) navigator.vibrate(120);
+          fermaCamera();
+          inviaAlFoglio(decodedText);
+        },
+        () => {}
+      ).catch((err) => {
+        mostraStato("Errore fotocamera: " + err, "err");
+        document.getElementById("btnStart").style.display = "block";
+        document.getElementById("btnStop").style.display = "none";
+      });
+    }
+
+    function fermaCamera() {
+      if (scanner && scanner.isScanning) {
+        scanner.stop().catch(() => {});
+      }
+      document.getElementById("btnStart").style.display = "block";
+      document.getElementById("btnStop").style.display = "none";
+    }
+
+    function inviaManuale() {
+      const val = document.getElementById("codiceManuale").value.trim();
+      if (!val) {
+        mostraStato("Inserisci prima un codice a barre.", "err");
+        return;
+      }
+      inviaAlFoglio(val);
+    }
+
+    async function inviaAlFoglio(barcode) {
+      invioInCorso = true;
+      mostraStato("Invio codice " + barcode + " in corso...", "info");
+
+      try {
+        const response = await fetch(APPS_SCRIPT_URL, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify({ barcode: barcode })
+        });
+        const res = await response.json();
+
+        if (res && res.ok) {
+          mostraStato("Salvato in riga " + res.riga + ": " + res.nome, "ok");
+          document.getElementById("codiceManuale").value = "";
+        } else {
+          mostraStato("Errore: " + (res ? res.messaggio : "risposta non valida"), "err");
+        }
+      } catch (err) {
+        mostraStato("Errore di connessione: " + err.message, "err");
+      } finally {
+        invioInCorso = false;
+      }
+    }
+  </script>
+</body>
+</html>
