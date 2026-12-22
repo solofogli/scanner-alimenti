@@ -2,91 +2,134 @@
 <html lang="it">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Scanner Alimenti Live</title>
   <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
   <style>
+    * { box-sizing: border-box; }
     body {
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       background: #111827;
       color: #f9fafb;
       margin: 0;
-      padding: 16px;
+      padding: 14px 16px 24px;
+      min-height: 100dvh;
       display: flex;
       flex-direction: column;
       align-items: center;
     }
-    .card {
-      background: #1f2937;
+    .app {
       width: 100%;
       max-width: 420px;
-      border-radius: 16px;
-      padding: 18px;
-      box-sizing: border-box;
+      min-height: calc(100dvh - 38px);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 14px;
     }
-    h1 { font-size: 20px; margin: 0 0 14px; text-align: center; }
+    /* Zona alta: titolo + mirino fotocamera + stato */
+    .top-zone {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      flex: 1;
+    }
+    h1 {
+      font-size: 19px;
+      font-weight: 700;
+      margin: 2px 0 0;
+      text-align: center;
+      color: #e5e7eb;
+      letter-spacing: 0.2px;
+    }
     #reader {
       width: 100%;
-      border-radius: 12px;
+      min-height: 240px;
+      border-radius: 16px;
       overflow: hidden;
       background: #000;
-      margin-bottom: 14px;
+      border: 1px solid #374151;
+    }
+    #stato {
+      padding: 12px 14px;
+      border-radius: 12px;
+      font-size: 14px;
+      display: none;
+      line-height: 1.4;
+      text-align: center;
+      font-weight: 500;
+    }
+    .ok { background: #065f46; color: #d1fae5; }
+    .err { background: #991b1b; color: #fee2e2; }
+    .info { background: #1e40af; color: #dbeafe; }
+
+    /* Zona pollice (thumb zone): comandi principali in basso */
+    .thumb-zone {
+      background: #1f2937;
+      border-radius: 18px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      box-shadow: 0 -4px 20px rgba(0, 0, 0, 0.35);
     }
     .btn {
       width: 100%;
-      padding: 14px;
-      font-size: 16px;
-      font-weight: 600;
+      padding: 16px;
+      font-size: 17px;
+      font-weight: 700;
       border: none;
-      border-radius: 10px;
+      border-radius: 12px;
       cursor: pointer;
-      margin-bottom: 10px;
+      transition: transform 0.08s ease;
     }
+    .btn:active { transform: scale(0.98); }
     .btn-start { background: #16a34a; color: white; }
     .btn-stop { background: #dc2626; color: white; display: none; }
-    .btn-manual { background: #2563eb; color: white; }
+    .manual-row {
+      display: flex;
+      gap: 8px;
+      padding-top: 10px;
+      border-top: 1px solid #374151;
+    }
     input[type="text"] {
-      width: 100%;
-      padding: 12px;
+      flex: 1;
+      min-width: 0;
+      padding: 12px 14px;
       font-size: 16px;
       border-radius: 10px;
       border: 1px solid #374151;
       background: #111827;
       color: white;
-      box-sizing: border-box;
-      margin-bottom: 10px;
     }
-    #stato {
-      margin-top: 10px;
-      padding: 12px;
+    .btn-manual {
+      width: auto;
+      padding: 12px 18px;
+      font-size: 15px;
+      font-weight: 600;
+      background: #2563eb;
+      color: white;
       border-radius: 10px;
-      font-size: 14px;
-      display: none;
-      line-height: 1.4;
-    }
-    .ok { background: #065f46; color: #d1fae5; }
-    .err { background: #991b1b; color: #fee2e2; }
-    .info { background: #1e40af; color: #dbeafe; }
-    .manual-box {
-      margin-top: 16px;
-      padding-top: 14px;
-      border-top: 1px solid #374151;
+      white-space: nowrap;
     }
   </style>
 </head>
 <body>
-  <div class="card">
-    <h1>Scanner Alimenti Live</h1>
-    <div id="reader"></div>
+  <div class="app">
+    <div class="top-zone">
+      <h1>Scanner Alimenti Live</h1>
+      <div id="reader"></div>
+      <div id="stato"></div>
+    </div>
 
-    <button id="btnStart" class="btn btn-start" onclick="avviaCamera()">Avvia Fotocamera</button>
-    <button id="btnStop" class="btn btn-stop" onclick="fermaCamera()">Ferma Fotocamera</button>
+    <div class="thumb-zone">
+      <button id="btnStart" class="btn btn-start" onclick="avviaCamera()">Avvia Fotocamera</button>
+      <button id="btnStop" class="btn btn-stop" onclick="fermaCamera()">Ferma Fotocamera</button>
 
-    <div id="stato"></div>
-
-    <div class="manual-box">
-      <input type="text" id="codiceManuale" inputmode="numeric" placeholder="Oppure scrivi il codice a barre..." />
-      <button class="btn btn-manual" onclick="inviaManuale()">Invia Codice</button>
+      <div class="manual-row">
+        <input type="text" id="codiceManuale" inputmode="numeric" placeholder="Codice a barre manuale..." />
+        <button class="btn btn-manual" onclick="inviaManuale()">Invia</button>
+      </div>
     </div>
   </div>
 
